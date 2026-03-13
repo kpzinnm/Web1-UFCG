@@ -1,0 +1,40 @@
+# docker-compose.yml
+version: "3.8"
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: compia_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: compia_db
+      POSTGRES_USER: compia_user
+      POSTGRES_PASSWORD: compia_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - compia_pg_data:/var/lib/postgresql/data
+      # Esse volume mapeia o nosso script SQL para ser rodado automaticamente
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  api:
+    build: ./backend # Aponta para a pasta do backend
+    container_name: compia_backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=compia_user
+      - DB_PASSWORD=compia_password
+      - DB_NAME=compia_db
+    volumes:
+      # Mapeia a pasta src para refletir alterações em tempo real (hot reload)
+      - ./backend/src:/usr/src/app/src
+    depends_on:
+      - db
+
+volumes:
+  compia_pg_data:
